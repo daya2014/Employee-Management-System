@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>杏柒工作系统/员工管理系统</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Microsoft YaHei", sans-serif;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: #111827;
+      color: white;
+      padding: 24px;
+    }
+
+    header h1 { margin: 0; font-size: 26px; }
+    header p { margin: 8px 0 0; color: #d1d5db; }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 { margin-top: 0; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .message.success {
+      display: block;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+
+    .message.error {
+      display: block;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th { background: #f9fafb; }
+    .empty { text-align: center; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>企业人力资源管理系统</h1>
+    <p>员工管理演示 · Supabase + GitHub Pages</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>添加员工</h2>
+      <div class="form-grid">
+        <div>
+          <label for="employeeNo">员工编号</label>
+          <input id="employeeNo" placeholder="例如：EMP004" />
+        </div>
+        <div>
+          <label for="fullName">姓名</label>
+          <input id="fullName" placeholder="例如：赵敏" />
+        </div>
+        <div>
+          <label for="email">邮箱</label>
+          <input id="email" type="email" placeholder="name@example.com" />
+        </div>
+        <div>
+          <label for="position">职位</label>
+          <input id="position" placeholder="例如：测试工程师" />
+        </div>
+        <div>
+          <label for="department">所属部门</label>
+          <select id="department"></select>
+        </div>
+        <div>
+          <label for="hiredOn">入职日期</label>
+          <input id="hiredOn" type="date" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="saveEmployee">保存员工</button>
+        <button id="refreshData" type="button">刷新数据</button>
+      </div>
+
+      <div id="message" class="message"></div>
+    </section>
+
+    <section class="card">
+      <h2>员工列表</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>员工编号</th>
+            <th>姓名</th>
+            <th>职位</th>
+            <th>部门</th>
+            <th>入职日期</th>
+          </tr>
+        </thead>
+        <tbody id="employeeTable">
+          <tr><td colspan="5" class="empty">正在加载……</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    // 替换成 Supabase 控制台中的 Project URL 和 Publishable Key
+    const SUPABASE_URL = "https://vskklvzjurgrqcpkpgib.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7Yp_AbpYwotQI1rmAGdiuQ_gLUFaLWZ";
+
+    const supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const elements = {
+      employeeNo: document.querySelector("#employeeNo"),
+      fullName: document.querySelector("#fullName"),
+      email: document.querySelector("#email"),
+      position: document.querySelector("#position"),
+      department: document.querySelector("#department"),
+      hiredOn: document.querySelector("#hiredOn"),
+      employeeTable: document.querySelector("#employeeTable"),
+      message: document.querySelector("#message"),
+      saveEmployee: document.querySelector("#saveEmployee"),
+      refreshData: document.querySelector("#refreshData")
+    };
+
+    function showMessage(text, type) {
+      elements.message.textContent = text;
+      elements.message.className = `message ${type}`;
+    }
+
+    function clearMessage() {
+      elements.message.textContent = "";
+      elements.message.className = "message";
+    }
+
+    async function loadDepartments() {
+      const { data, error } = await supabase
+        .from("departments")
+        .select("id, name")
+        .order("name");
+
+      if (error) throw error;
+
+      elements.department.innerHTML = data
+        .map(
+          (department) =>
+            `<option value="${department.id}">${department.name}</option>`
+        )
+        .join("");
+    }
+
+    async function loadEmployees() {
+      const { data, error } = await supabase
+        .from("employees")
+        .select("employee_no, full_name, position, hired_on, departments(name)")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      if (data.length === 0) {
+        elements.employeeTable.innerHTML =
+          '<tr><td colspan="5" class="empty">暂无员工数据</td></tr>';
+        return;
+      }
+
+      elements.employeeTable.innerHTML = data
+        .map(
+          (employee) => `
+            <tr>
+              <td>${employee.employee_no}</td>
+              <td>${employee.full_name}</td>
+              <td>${employee.position || "-"}</td>
+              <td>${employee.departments?.name || "-"}</td>
+              <td>${employee.hired_on}</td>
+            </tr>
+          `
+        )
+        .join("");
+    }
+
+    async function initialize() {
+      try {
+        clearMessage();
+        await Promise.all([loadDepartments(), loadEmployees()]);
+      } catch (error) {
+        console.error(error);
+        showMessage(`加载失败：${error.message}`, "error");
+      }
+    }
+
+    async function saveEmployee() {
+      const employee = {
+        employee_no: elements.employeeNo.value.trim(),
+        full_name: elements.fullName.value.trim(),
+        email: elements.email.value.trim() || null,
+        position: elements.position.value.trim() || null,
+        department_id: Number(elements.department.value),
+        hired_on: elements.hiredOn.value
+      };
+
+      if (!employee.employee_no || !employee.full_name || !employee.hired_on) {
+        showMessage("请填写员工编号、姓名和入职日期。", "error");
+        return;
+      }
+
+      elements.saveEmployee.disabled = true;
+
+      try {
+        const { error } = await supabase.from("employees").insert(employee);
+
+        if (error) throw error;
+
+        showMessage("员工保存成功。", "success");
+        elements.employeeNo.value = "";
+        elements.fullName.value = "";
+        elements.email.value = "";
+        elements.position.value = "";
+        await loadEmployees();
+      } catch (error) {
+        console.error(error);
+        showMessage(`保存失败：${error.message}`, "error");
+      } finally {
+        elements.saveEmployee.disabled = false;
+      }
+    }
+
+    elements.saveEmployee.addEventListener("click", saveEmployee);
+    elements.refreshData.addEventListener("click", initialize);
+
+    initialize();
+  </script>
+</body>
+</html>

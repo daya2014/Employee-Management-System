@@ -60,7 +60,7 @@ async function _view_dashboard(){
       +'</div>';
   }else{
     c.innerHTML='<div class="card" style="margin-bottom:18px"><div class="pad">'
-      +'<h3 style="font-size:19px">你好，'+esc(p.full_name||p.email)+'</h3>'
+      +'<h3 style="font-size:19px">你好，'+esc(p.full_name)+'</h3>'
       +'<p class="muted" style="margin-top:6px">你的登录账号尚未绑定员工档案，暂时无法打卡和查看薪资。请联系管理员在「员工管理 - 编辑」中把你的账号与档案关联。</p>'
       +'<div class="hstack" style="margin-top:16px"><button class="btn" onclick="go(\'profile\')">完善我的资料</button></div>'
       +'</div></div>';
@@ -175,7 +175,6 @@ async function _view_profile(){
       +'<div style="height:12px"></div>'
       +ff("手机号","pf_phone",p.phone,"13800000000")
       +'<div style="height:12px"></div>'
-      +'<div><label>邮箱（登录账号，不可改）</label><input value="'+esc(p.email||"")+'" disabled></div>'
       +'<button class="btn" style="margin-top:18px" onclick="saveProfile()">保存资料</button>'
     +'</div></div>'
     +'<div class="card"><div class="pad"><h3 style="margin-bottom:16px">我的档案</h3>'+empHtml

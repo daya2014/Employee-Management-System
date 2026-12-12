@@ -27,7 +27,7 @@ function buildNav(){
   $("nav").innerHTML=h;
 }
 function renderUserBox(){
-  const p=S.profile; const ini=(p.full_name||p.email||"U").trim().charAt(0).toUpperCase();
+  const p=S.profile; const ini=(p.full_name).trim().charAt(0).toUpperCase();
   $("uAvatar").textContent=ini; $("uAvatar2").textContent=ini;
   $("uName").textContent=p.full_name||"未命名"; $("uRole").textContent=ROLE_CN[p.role]||p.role;
 }

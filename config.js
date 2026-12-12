@@ -5,8 +5,8 @@
  *     Project Settings -> API Keys        ->  Publishable key (sb_publishable_...)
  *   把下面两行替换成你的真实值即可。切勿填写 sb_secret_ 开头的密钥。
  * ============================================================ */
-const SUPABASE_URL = "https://你的项目ID.supabase.co";
-const SUPABASE_KEY = "sb_publishable_你的可发布密钥";
+const SUPABASE_URL = "https://vskklvzjurgrqcpkpgib.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7Yp_AbpYwotQI1rmAGdiuQ_gLUFaLWZ";
 const APP_NAME = "杏柒工作系统";
 
 // Supabase 客户端（全局唯一）

@@ -10,22 +10,22 @@ function setAuthTab(t){
   $("regBox").classList.toggle("hidden",t!=="register");
 }
 async function doLogin(){
-  const email=$("liEmail").value.trim(), pass=$("liPass").value;
-  if(!email||!pass) return toast("提示","请填写邮箱和密码","warn");
+  const pass=$("liPass").value;
+  if(!pass) return toast("提示","请填写用户名和密码","warn");
   busy($("liBtn"),true);
-  const {error}=await db.auth.signInWithPassword({email,password:pass});
+  const {error}=await db.auth.signInWithPassword({password:pass});
   busy($("liBtn"),false);
   if(error) return toast("登录失败",error.message,"err");
 }
 async function doRegister(){
-  const name=$("rgName").value.trim(), email=$("rgEmail").value.trim(), pass=$("rgPass").value;
-  if(!name||!email||!pass) return toast("提示","请完整填写","warn");
+  const name=$("rgName").value.trim(), pass=$("rgPass").value;
+  if(!name||!pass) return toast("提示","请完整填写","warn");
   if(pass.length<6) return toast("提示","密码至少 6 位","warn");
   busy($("rgBtn"),true);
-  const {error}=await db.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+  const {error}=await db.auth.signUp({password:pass,options:{data:{full_name:name}}});
   busy($("rgBtn"),false);
   if(error) return toast("注册失败",error.message,"err");
-  toast("注册成功","已创建账号。若未关闭邮箱确认，请到邮箱验证后再登录","ok");
+  toast("注册成功","已创建账号。","ok");
   setAuthTab("login");
 }
 async function doLogout(){ await db.auth.signOut(); location.reload(); }
@@ -36,7 +36,7 @@ async function handleSession(session){
   let {data:prof}=await db.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
   if(!prof){
     const nm=(session.user.user_metadata&&session.user.user_metadata.full_name)||"";
-    const {data}=await db.from("profiles").insert({id:session.user.id,email:session.user.email,full_name:nm}).select().maybeSingle();
+    const {data}=await db.from("profiles").insert({id:session.user.id,full_name:nm}).select().maybeSingle();
     prof=data;
   }
   if(!prof){ $("auth").style.display="flex"; $("shell").style.display="none";

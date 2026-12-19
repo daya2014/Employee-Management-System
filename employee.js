@@ -1,6 +1,7 @@
 /* ============================================================
  * employee.js —— 员工端完整界面
  *   工作台 / 我的考勤（打卡）/ 我的薪资 / 我的资料
+ *   已按要求移除 email / 手机号字段
  *   依赖全局：db, S, ROLE_CN/EMP_CN/ATT_CN/GENDER_CN, utils
  * ============================================================ */
 
@@ -54,7 +55,7 @@ async function _view_dashboard(){
           +'<div class="hstack" style="flex-direction:column;align-items:stretch;gap:10px">'
             +'<button class="btn-plain" style="justify-content:flex-start" onclick="go(\'mytime\')">我的考勤 · 上下班打卡</button>'
             +'<button class="btn-plain" style="justify-content:flex-start" onclick="go(\'mysalary\')">我的薪资 · 工资明细</button>'
-            +'<button class="btn-plain" style="justify-content:flex-start" onclick="go(\'profile\')">我的资料 · 联系信息与密码</button>'
+            +'<button class="btn-plain" style="justify-content:flex-start" onclick="go(\'profile\')">我的资料 · 基本信息与密码</button>'
           +'</div>'
         +'</div></div>'
       +'</div>';
@@ -70,7 +71,7 @@ function statCard(lbl,val,ic,cls,tag){
   return '<div class="card stat"><div class="bar '+cls+'">'+ic+'</div>'
     +'<div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="tag">'+(tag||"")+'</div></div>';
 }
-function deptName(id){ const d=S.departments.find(x=>x.id===id); return d?d.name:"未分配部门"; }
+function deptName(id){ const d=(S.departments||[]).find(x=>x.id===id); return d?d.name:"未分配部门"; }
 
 /* ---------- 我的考勤 ---------- */
 async function _view_mytime(){
@@ -116,19 +117,21 @@ async function punchIn(){
   const me=await ensureMyEmp(); if(!me) return toast("提示","未绑定员工档案","warn");
   const now=new Date(); const h=now.getHours();
   const status=h>9?"late":"present";
+  const day=todayStr();
   const r=await db.from("attendance").upsert(
-    {employee_id:me.id,work_date:now.toISOString().slice(0,10),check_in:now.toISOString(),status},
+    {employee_id:me.id,work_date:day,check_in:now.toISOString(),status},
     {onConflict:"employee_id,work_date"});
   if(r.error) return toast("打卡失败",r.error.message,"err");
   S.myEmp=undefined; toast("打卡成功","已记录上班打卡 "+fmtTime(now.toISOString()),"ok"); _view_mytime();
 }
 async function punchOut(){
   const me=await ensureMyEmp(); if(!me) return toast("提示","未绑定员工档案","warn");
-  const now=new Date(); const day=now.toISOString().slice(0,10);
-  const {data:rec}=await db.from("attendance").select("check_in").eq("employee_id",me.id).eq("work_date",day).maybeSingle();
+  const now=new Date(); const day=todayStr();
+  const {data:rec}=await db.from("attendance").select("check_in,status").eq("employee_id",me.id).eq("work_date",day).maybeSingle();
   let hours=null;
   if(rec && rec.check_in){ hours=Math.max(0,(new Date(now)-new Date(rec.check_in))/3600000); hours=Math.round(hours*10)/10; }
-  const r=await db.from("attendance").update({check_out:now.toISOString(),work_hours:hours,status:"present"}).eq("employee_id",me.id).eq("work_date",day);
+  // 修复：下班打卡不再把"迟到"等状态强行改回"正常"，保留上班时的状态
+  const r=await db.from("attendance").update({check_out:now.toISOString(),work_hours:hours}).eq("employee_id",me.id).eq("work_date",day);
   if(r.error) return toast("打卡失败",r.error.message,"err");
   S.myEmp=undefined; toast("打卡成功","已记录下班打卡","ok"); _view_mytime();
 }
@@ -156,7 +159,7 @@ async function _view_mysalary(){
     +'</tbody></table></div>';
 }
 
-/* ---------- 我的资料 ---------- */
+/* ---------- 我的资料（已移除手机号 / 邮箱）---------- */
 async function _view_profile(){
   const c=$("content"); c.innerHTML='<div class="empty">加载中...</div>';
   const me=await ensureMyEmp(); const p=S.profile;
@@ -170,11 +173,8 @@ async function _view_profile(){
     : '<p class="muted" style="padding:8px 0">尚未绑定员工档案。请联系管理员把你的账号与档案关联后，这里会显示你的工号、部门、岗位等信息。</p>';
 
   c.innerHTML='<div class="grid g2">'
-    +'<div class="card"><div class="pad"><h3 style="margin-bottom:16px">联系信息（可编辑）</h3>'
+    +'<div class="card"><div class="pad"><h3 style="margin-bottom:16px">基本信息（可编辑）</h3>'
       +ff("姓名","pf_name",p.full_name,"你的姓名")
-      +'<div style="height:12px"></div>'
-      +ff("手机号","pf_phone",p.phone,"13800000000")
-      +'<div style="height:12px"></div>'
       +'<button class="btn" style="margin-top:18px" onclick="saveProfile()">保存资料</button>'
     +'</div></div>'
     +'<div class="card"><div class="pad"><h3 style="margin-bottom:16px">我的档案</h3>'+empHtml
@@ -184,13 +184,17 @@ async function _view_profile(){
     +'</div></div></div>';
 }
 async function saveProfile(){
-  const r=await db.from("profiles").update({full_name:$("pf_name").value.trim(),phone:$("pf_phone").value.trim()||null}).eq("id",S.user.id);
+  const nm=$("pf_name").value.trim();
+  if(!nm) return toast("提示","姓名不能为空","warn");
+  const r=await db.from("profiles").update({full_name:nm}).eq("id",S.user.id);
   if(r.error) return toast("保存失败",r.error.message,"err");
-  S.profile.full_name=$("pf_name").value.trim(); S.profile.phone=$("pf_phone").value.trim()||null;
+  S.profile.full_name=nm;
   renderUserBox(); toast("已保存","资料已更新","ok");
 }
 async function changePass(){
   const np=$("pf_pass").value; if(np.length<6) return toast("提示","密码至少 6 位","warn");
-  const {error}=await db.auth.updateUser({password:np});
-  if(error) return toast("修改失败",error.message,"err"); toast("已修改","密码已更新","ok");
+  const {data,error}=await db.rpc("staff_change_password",{p_user_id:S.user.id,p_new_password:np});
+  if(error) return toast("修改失败",error.message,"err");
+  if(!data||!data.ok) return toast("修改失败",(data&&data.msg)||"修改失败","err");
+  toast("已修改","密码已更新","ok"); $("pf_pass").value="";
 }

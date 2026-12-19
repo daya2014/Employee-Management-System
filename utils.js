@@ -17,7 +17,11 @@ function monthRange(d){
   const last  = y + "-" + pad(m+1) + "-" + pad(lastD);
   return [first, last, first.slice(0,7)];
 }
-function todayStr(){ return new Date().toISOString().slice(0,10); }
+// 当天日期（按本地时区，避免 toISOString 的 UTC 偏移导致跨天错位）
+function todayStr(){
+  const t=new Date();
+  return t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate());
+}
 
 /* ---------- Toast ---------- */
 function toast(title,msg,type){
@@ -27,7 +31,7 @@ function toast(title,msg,type){
   $("toast-root").appendChild(d);
   setTimeout(()=>{d.style.opacity="0";d.style.transition=".3s";setTimeout(()=>d.remove(),300);},2600);
 }
-function busy(btn,on){ if(!btn)return; btn.disabled=on; btn.dataset.t=btn.textContent; btn.textContent=on?"处理中...":btn.dataset.t; }
+function busy(btn,on){ if(!btn)return; if(on){btn.dataset.t=btn.textContent;btn.disabled=true;btn.textContent="处理中...";}else{btn.disabled=false;if(btn.dataset.t)btn.textContent=btn.dataset.t;} }
 
 /* ---------- Modal ---------- */
 function openModal(title,body,opt){
@@ -43,7 +47,7 @@ function openModal(title,body,opt){
   root.classList.add("open");
   const ok=$("mOk"); if(ok) ok.onclick=()=>opt.onConfirm && opt.onConfirm();
 }
-function closeModal(){ const r=$("modal-root"); r.classList.remove("open"); r.innerHTML=""; }
+function closeModal(){ const r=$("modal-root"); if(!r)return; r.classList.remove("open"); r.innerHTML=""; }
 function confirmBox(title,msg,onYes){
   openModal(title,'<p style="font-size:15px">'+esc(msg)+'</p>',
     {size:"sm",okText:"确定",danger:true,onConfirm:()=>{closeModal();onYes();}});

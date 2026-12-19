@@ -1,13 +1,15 @@
 /* ============================================================
  * config.js —— 唯一需要你自己改的文件
- *   打开 Supabase 控制台：
- *     Project Settings -> Data API / API  ->  Project URL
- *     Project Settings -> API Keys        ->  Publishable key (sb_publishable_...)
- *   把下面两行替换成你的真实值即可。切勿填写 sb_secret_ 开头的密钥。
+ *   Project URL: Project Settings -> Data API / API -> Project URL
+ *   Publishable key: Project Settings -> API Keys -> Publishable key (sb_publishable_...)
+ *   切勿填写 sb_secret_ 开头的密钥。
  * ============================================================ */
-const SUPABASE_URL = "https://vskklvzjurgrqcpkpgib.supabase.co";
+const SUPABASE_URL = "https://staff-supabase-proxy.3985435379.workers.dev/";
 const SUPABASE_KEY = "sb_publishable_7Yp_AbpYwotQI1rmAGdiuQ_gLUFaLWZ";
 const APP_NAME = "杏柒工作系统";
+
+// 登录用的 Edge Function 地址（自建登录，返回身份 token）
+const FN_LOGIN = SUPABASE_URL + "/functions/v1/login";
 
 // Supabase 客户端（全局唯一）
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);

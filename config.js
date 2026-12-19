@@ -4,7 +4,7 @@
  *   Publishable key: Project Settings -> API Keys -> Publishable key (sb_publishable_...)
  *   切勿填写 sb_secret_ 开头的密钥。
  * ============================================================ */
-const SUPABASE_URL = "https://staff-supabase-proxy.3985435379.workers.dev/";
+const SUPABASE_URL = "https://yuangong.dpdns.org";
 const SUPABASE_KEY = "sb_publishable_7Yp_AbpYwotQI1rmAGdiuQ_gLUFaLWZ";
 const APP_NAME = "杏柒工作系统";
 
